@@ -29,4 +29,10 @@ for path in html_files:
             continue
         assert (root / unquote(uri)).exists(), f"Missing {uri} referenced by {path.name}"
 
-print(f"Release checks passed: {len(html_files)} pages, isolated data, no sample records")
+clinical = root / "clinica" / "index.html"
+assert clinical.exists(), "Clinical entry page missing"
+clinical_html = clinical.read_text()
+assert '/fichas-vivus/clinica/assets/' in clinical_html, "Clinical asset paths missing"
+assert (root / "web" / "src" / "clinical.js").exists(), "Editable clinical source missing"
+
+print(f"Release checks passed: {len(html_files)} legacy pages, clinical entry, isolated data")

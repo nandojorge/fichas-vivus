@@ -4,20 +4,38 @@ Esta é uma cópia independente da exportação estática de `nandojorge/fichas`
 (9 de abril de 2024), preparada para o endereço
 `https://nandojorge.github.io/fichas-vivus/`.
 
-## Nova agenda (em desenvolvimento)
+## Nova app editável (em desenvolvimento)
 
-O código editável da nova agenda está em [`web/`](web/). A compilação gera
-`agenda/`, prevista para `https://nandojorge.github.io/fichas-vivus/agenda/`.
+O código editável está em [`web/`](web/). A compilação gera a agenda em
+[`/agenda/`](https://nandojorge.github.io/fichas-vivus/agenda/) e o novo espaço
+clínico em [`/clinica/`](https://nandojorge.github.io/fichas-vivus/clinica/).
 O projeto Firebase novo é `fichas-vivus`, com Authentication (Google) e
 Firestore em Madrid. A raiz do site continua a ser a exportação antiga com
-dados fictícios; a agenda nova ainda não substitui as fichas clínicas.
+dados fictícios.
+
+## Novo espaço clínico
+
+O espaço clínico usa a apresentação mobile da referência AI Studio: cartões
+claros, estados visíveis, pesquisa, navegação inferior no telemóvel e formulários
+de avaliação e plano de sessão. O fluxo permite assumir uma ficha, guardar
+rascunho, fechar após validação, reabrir com motivo, marcar a visita como
+terminada e arquivar. O histórico de ações é visível dentro de cada ficha.
+O admin vê também o exemplo atribuído a outra fisioterapeuta; uma fisioterapeuta
+vê apenas os seus exemplos. O acesso exige a mesma conta e perfil aprovados
+da agenda, lidos do Firestore padrão do projeto `fichas-vivus`.
+
+**Nesta fase, os documentos e as marcações desta área são apenas fictícios e
+vivem na memória da página.** As edições desaparecem ao recarregar e não são
+gravadas no Firestore, no Google Sheets nem no `localStorage`. A agenda real
+em `/agenda/` continua separada e ainda não há ligação entre marcações e fichas.
+As regras atuais do Firestore continuam a negar escritas feitas pelo navegador.
 
 ## Login único
 
 [`/entrar/`](https://nandojorge.github.io/fichas-vivus/entrar/) é a página de
 entrada para admin e fisioterapeutas. Aceita Google ou um link enviado para
 qualquer endereço de email. [`/inicio/`](https://nandojorge.github.io/fichas-vivus/inicio/)
-mostra os acessos à agenda e ao protótipo das fichas. Entrar com Google ou
+mostra os acessos à agenda, ao novo espaço clínico e ao protótipo antigo. Entrar com Google ou
 receber um link não concede acesso: apenas um perfil `users/{uid}` com
 `active: true` e `role: admin` ou `therapist` permite continuar. As contas
 sem esse perfil ficam na página «Acesso por ativar», com o UID necessário
@@ -57,12 +75,15 @@ duplicados. Nenhuma sessão real foi importada nesta fase.
 cd web
 npm ci
 npm run dev
-npm run build # gera agenda/ e access/
+npm run build # gera agenda/, access/ e clinica/
 ```
 
 Abra `http://127.0.0.1:5173/?demo=1&role=admin` para dados fictícios do admin
 ou `?demo=1&role=therapist` para a vista filtrada. O modo demonstrativo só
 existe no servidor de desenvolvimento, não na compilação publicada.
+Para o novo espaço clínico, abra
+`http://127.0.0.1:5173/clinical.html?demo=1&role=admin` ou troque o papel para
+`therapist`.
 
 ```sh
 cd functions
