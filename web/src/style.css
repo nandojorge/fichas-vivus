@@ -3,14 +3,16 @@
   color: #173a42;
   background: #f0f5f4;
   font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
-button { font: inherit; cursor: pointer; }
+button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: #174a5733; }
 button:disabled { cursor: wait; opacity: .6; }
+button:focus-visible { outline: 3px solid #3b8492; outline-offset: 3px; }
 
-.page { min-height: 100vh; }
+.page { min-height: 100vh; min-height: 100dvh; }
 .brand {
   align-items: center;
   background: #174a57;
@@ -20,33 +22,35 @@ button:disabled { cursor: wait; opacity: .6; }
   min-height: 78px;
   padding: 18px max(24px, calc((100vw - 1060px) / 2));
 }
-.brand-mark { border: 2px solid currentColor; border-radius: 50%; display: grid; font-size: 15px; font-weight: 800; height: 36px; place-items: center; width: 36px; }
-.brand-name { font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
-.signout-button { background: transparent; border: 1px solid #b9d1d2; border-radius: 8px; color: #fff; margin-left: auto; padding: 8px 14px; }
+.brand-mark { border: 2px solid currentColor; border-radius: 50%; display: grid; flex: none; font-size: 15px; font-weight: 800; height: 36px; place-items: center; width: 36px; }
+.brand-name { font-size: 20px; font-weight: 650; letter-spacing: -.02em; min-width: 0; }
+.signout-button { background: transparent; border: 1px solid #b9d1d2; border-radius: 8px; color: #fff; margin-left: auto; min-height: 44px; padding: 8px 14px; }
 .signout-button:hover { background: #245c68; }
 
 .panel { margin: 42px auto; max-width: 1060px; padding: 0 24px 70px; }
 .eyebrow { color: #3b8492; font-size: 12px; font-weight: 750; letter-spacing: .14em; margin: 0 0 8px; text-transform: uppercase; }
 .title { font-size: clamp(30px, 4vw, 46px); font-weight: 710; letter-spacing: -.04em; line-height: 1.08; margin: 0; }
 .description { color: #5b7379; font-size: 16px; line-height: 1.6; margin: 14px 0 28px; max-width: 580px; }
-.primary-button, .secondary-button { border-radius: 9px; font-weight: 650; padding: 12px 18px; }
+.primary-button, .secondary-button { border-radius: 9px; font-size: 16px; font-weight: 650; min-height: 48px; padding: 12px 18px; }
 .primary-button { background: #174a57; border: 1px solid #174a57; color: #fff; }
 .primary-button:hover { background: #0c3945; }
+.primary-button:active { background: #092f39; }
 .secondary-button { background: #fff; border: 1px solid #b7cacc; color: #174a57; }
 .secondary-button:hover { background: #e9f1f0; }
+.secondary-button:active { background: #dcebea; }
 .notice { color: #9c3d3d; }
 .technical-id { color: #6a7c7f; font-size: 12px; overflow-wrap: anywhere; }
-.account-line { font-weight: 600; }
+.account-line { font-weight: 600; overflow-wrap: anywhere; }
 
 .account-strip { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-.account-email { color: #445e64; font-size: 14px; }
+.account-email { color: #445e64; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
 .role-badge { background: #dcebea; border-radius: 999px; color: #285d64; font-size: 12px; font-weight: 700; padding: 6px 10px; }
 .sync-time { color: #647d82; font-size: 13px; margin: 0 0 22px; }
 .session-list { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.session-card { background: #fff; border: 1px solid #d5e2e1; border-radius: 14px; box-shadow: 0 5px 25px #123c4610; min-height: 175px; padding: 22px; }
+.session-card { background: #fff; border: 1px solid #d5e2e1; border-radius: 14px; box-shadow: 0 5px 25px #123c4610; min-height: 175px; min-width: 0; padding: 22px; overflow-wrap: anywhere; }
 .session-top, .session-footer { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .session-date { color: #406b73; font-size: 14px; font-weight: 700; }
-.status { border-radius: 999px; font-size: 11px; font-weight: 750; padding: 5px 9px; text-transform: uppercase; }
+.status { border-radius: 999px; font-size: 11px; font-weight: 750; padding: 5px 9px; text-transform: uppercase; white-space: nowrap; }
 .status-agendada { background: #def1e7; color: #236043; }
 .status-cancelada, .status-removida { background: #f9e1e1; color: #9c3636; }
 .status-fechada, .status-caducada, .status-unknown { background: #ecedef; color: #5c626d; }
@@ -59,10 +63,26 @@ button:disabled { cursor: wait; opacity: .6; }
 [hidden] { display: none !important; }
 
 @media (max-width: 700px) {
-  .brand { min-height: 68px; padding: 14px 18px; }
-  .brand-name { font-size: 18px; }
-  .panel { margin-top: 30px; padding: 0 18px 48px; }
-  .session-list { grid-template-columns: 1fr; }
-  .session-card { min-height: auto; padding: 18px; }
-  .patient-name { margin-top: 18px; }
+  .brand { gap: 10px; min-height: 68px; padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); }
+  .brand-name { font-size: 18px; line-height: 1.15; }
+  .panel { margin: 26px auto 0; padding: 0 max(16px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .title { font-size: clamp(28px, 8vw, 36px); line-height: 1.12; }
+  .description { margin: 10px 0 24px; }
+  .primary-button, .secondary-button { width: 100%; }
+  .account-strip { gap: 8px; margin-bottom: 16px; }
+  .sync-time { line-height: 1.45; margin-bottom: 16px; }
+  .session-list { gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .session-card { min-height: auto; padding: 16px; }
+  .patient-name { font-size: 20px; line-height: 1.2; margin: 17px 0 6px; }
+  .session-description { line-height: 1.45; margin-bottom: 16px; }
+  .session-footer { line-height: 1.4; }
+  .feedback { line-height: 1.5; }
+  .more-button { margin-top: 16px; }
+}
+
+@media (max-width: 360px) {
+  .brand-mark { height: 34px; width: 34px; }
+  .brand-name { font-size: 16px; }
+  .signout-button { padding-inline: 12px; }
+  .session-date { font-size: 13px; }
 }
