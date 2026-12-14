@@ -21,6 +21,20 @@ service cloud.firestore {
       return activeProfile() && get(profilePath()).data.role == 'therapist';
     }
 
+    function sessionPath(sessionId) {
+      return /databases/$(database)/documents/sessions/$(sessionId);
+    }
+
+    function formPath(sessionId) {
+      return /databases/$(database)/documents/clinical_forms/$(sessionId);
+    }
+
+    function canUseSession(sessionId) {
+      return exists(sessionPath(sessionId)) &&
+        (isAdmin() || (isTherapist() &&
+          get(sessionPath(sessionId)).data.therapistUid == request.auth.uid));
+    }
+
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
@@ -30,7 +44,51 @@ service cloud.firestore {
     match /sessions/{sessionId} {
       allow get, list: if isAdmin() ||
         (isTherapist() && resource.data.therapistUid == request.auth.uid);
-      allow write: if false;
+      // Creating a form and marking its session are one atomic browser write.
+      allow update: if canUseSession(sessionId) &&
+        resource.data.hasForm == false &&
+        request.resource.data.hasForm == true &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasForm']) &&
+        existsAfter(formPath(sessionId)) &&
+        getAfter(formPath(sessionId)).data.therapistUid == resource.data.therapistUid;
+      allow create, delete: if false;
+    }
+
+    match /clinical_forms/{sessionId} {
+      allow get, list: if isAdmin() ||
+        (isTherapist() && resource.data.therapistUid == request.auth.uid);
+      allow create: if canUseSession(sessionId) &&
+        get(sessionPath(sessionId)).data.eligible == true &&
+        get(sessionPath(sessionId)).data.hasForm == false &&
+        getAfter(sessionPath(sessionId)).data.hasForm == true &&
+        request.resource.data.keys().hasAll([
+          'sessionId', 'sessionCode', 'therapistUid', 'therapistName',
+          'patientName', 'service', 'startsAtLocal', 'type', 'status',
+          'content', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'sessionId', 'sessionCode', 'therapistUid', 'therapistName',
+          'patientName', 'service', 'startsAtLocal', 'type', 'status',
+          'content', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.sessionId == sessionId &&
+        request.resource.data.sessionCode == get(sessionPath(sessionId)).data.code &&
+        request.resource.data.therapistUid == get(sessionPath(sessionId)).data.therapistUid &&
+        request.resource.data.therapistName == get(sessionPath(sessionId)).data.therapistName &&
+        request.resource.data.patientName == get(sessionPath(sessionId)).data.patientName &&
+        request.resource.data['service'] == get(sessionPath(sessionId)).data['service'] &&
+        request.resource.data.startsAtLocal == get(sessionPath(sessionId)).data.startsAtLocal &&
+        request.resource.data.type == get(sessionPath(sessionId)).data.kind &&
+        request.resource.data.status == 'em_edicao' &&
+        request.resource.data.content is map &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if (isAdmin() ||
+          (isTherapist() && resource.data.therapistUid == request.auth.uid)) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'updatedAt']) &&
+        request.resource.data.content is map &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /sync_state/{stateId} {

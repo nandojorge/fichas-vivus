@@ -4,7 +4,7 @@ import { getFirestore } from "firebase/firestore";
 
 // This web configuration is public. Access is controlled by Firebase Auth and
 // Firestore rules; service account credentials never belong in the browser.
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: "AIzaSyBo1HnJ3-dhOjDNxdypk-tTGfvTmZj8F_4",
   authDomain: "fichas-vivus.firebaseapp.com",
   projectId: "fichas-vivus",

@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
 import { google } from "googleapis";
 import { rowsToSessions, todayInLisbon } from "./sync-core.js";
@@ -38,44 +39,78 @@ async function sync() {
   ]);
   if (rows.length === 0) throw new Error("A folha de sessões está vazia; sincronização cancelada");
   const profiles = profilesSnapshot.docs.map((doc) => ({ uid: doc.id, ...doc.data() }));
-  const { sessions, unmapped, invalidRows } = rowsToSessions(rows, profiles, today);
+  const { sessions, assignments, unmapped, invalidRows } = rowsToSessions(rows, profiles, today);
   if (invalidRows > Math.max(10, rows.length * 0.05)) {
     throw new Error("Demasiadas linhas inválidas; sincronização cancelada");
   }
-  const old = new Map(oldSnapshot.docs.map((doc) => [doc.id, doc.data()]));
-  const operations = [];
+  const oldIds = new Set(oldSnapshot.docs.map((doc) => doc.id));
+  let changedSessions = 0;
 
   for (const [id, session] of sessions) {
-    const previous = old.get(id);
-    const changed = !previous || Object.entries(session).some(([key, value]) => previous[key] !== value);
-    if (changed) operations.push({ id, data: { ...session, sourceSyncedAt: FieldValue.serverTimestamp() } });
-  }
-  for (const id of old.keys()) {
-    if (!sessions.has(id)) operations.push({ id, delete: true });
+    const updated = await db.runTransaction(async (transaction) => {
+      const sessionRef = db.collection("sessions").doc(id);
+      const formRef = db.collection("clinical_forms").doc(id);
+      const [current, form] = await Promise.all([transaction.get(sessionRef), transaction.get(formRef)]);
+      const previous = current.data();
+      const data = { ...session, hasForm: form.exists || previous?.hasForm === true };
+      const changed = !current.exists || Object.entries(data).some(([key, value]) => previous[key] !== value);
+      if (changed) transaction.set(sessionRef, { ...data, sourceSyncedAt: FieldValue.serverTimestamp() });
+      const formDetails = {
+        sessionCode: session.code,
+        therapistUid: session.therapistUid,
+        therapistName: session.therapistName,
+        patientName: session.patientName,
+        service: session.service,
+        startsAtLocal: session.startsAtLocal
+      };
+      if (form.exists && Object.entries(formDetails).some(([key, value]) => form.data()[key] !== value)) {
+        transaction.set(formRef, {
+          ...formDetails,
+          sourceSyncedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      return changed;
+    });
+    if (updated) changedSessions++;
   }
 
-  for (let offset = 0; offset < operations.length; offset += 400) {
-    const batch = db.batch();
-    for (const operation of operations.slice(offset, offset + 400)) {
-      const target = db.collection("sessions").doc(operation.id);
-      if (operation.delete) batch.delete(target);
-      else batch.set(target, operation.data);
-    }
-    await batch.commit();
+  for (const id of oldIds) {
+    if (sessions.has(id)) continue;
+    const updated = await db.runTransaction(async (transaction) => {
+      const sessionRef = db.collection("sessions").doc(id);
+      const formRef = db.collection("clinical_forms").doc(id);
+      const [current, form] = await Promise.all([transaction.get(sessionRef), transaction.get(formRef)]);
+      if (!current.exists) return false;
+      if (!form.exists) { transaction.delete(sessionRef); return true; }
+      // Preserve the reference to a saved form, including after cancellation.
+      const assignment = assignments.get(id);
+      const previous = current.data();
+      const changed = previous.eligible !== false || previous.hasForm !== true ||
+        (assignment && (previous.therapistUid !== assignment.therapistUid || previous.therapistName !== assignment.therapistName));
+      if (changed) transaction.set(sessionRef, {
+        eligible: false, hasForm: true, ...(assignment ?? {}),
+        sourceSyncedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+      if (assignment && (form.data().therapistUid !== assignment.therapistUid || form.data().therapistName !== assignment.therapistName)) {
+        transaction.set(formRef, { ...assignment, sourceSyncedAt: FieldValue.serverTimestamp() }, { merge: true });
+      }
+      return changed;
+    });
+    if (updated) changedSessions++;
   }
   await db.doc("sync_state/current").set({
     status: "ok",
     finishedAt: FieldValue.serverTimestamp(),
     sourceRows: rows.length,
     upcomingSessions: sessions.size,
-    changedSessions: operations.length,
+    changedSessions,
     unmappedTherapists: unmapped,
     invalidRows
   });
   logger.info("Hourly sessions sync completed", {
     sourceRows: rows.length,
     upcomingSessions: sessions.size,
-    changedSessions: operations.length,
+    changedSessions,
     unmappedCount: unmapped.length,
     invalidRows
   });
@@ -99,5 +134,27 @@ export const syncSessionsHourly = onSchedule({
       finishedAt: FieldValue.serverTimestamp()
     }, { merge: true });
     throw error;
+  }
+});
+
+export const syncSessionsNow = onCall({
+  region: "europe-southwest1",
+  serviceAccount: SERVICE_ACCOUNT,
+  memory: "256MiB",
+  timeoutSeconds: 540,
+  maxInstances: 1
+}, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Entre na app para sincronizar.");
+  const profile = await getFirestore().doc(`users/${request.auth.uid}`).get();
+  if (!profile.exists || profile.data().active !== true || profile.data().role !== "admin") {
+    throw new HttpsError("permission-denied", "Só o admin pode sincronizar.");
+  }
+  try {
+    await sync();
+    const state = await getFirestore().doc("sync_state/current").get();
+    return { upcomingSessions: state.data().upcomingSessions, unmappedTherapists: state.data().unmappedTherapists };
+  } catch (error) {
+    logger.error("Manual sessions sync failed", error);
+    throw new HttpsError("internal", "A sincronização falhou. Consulte os registos da função.");
   }
 });

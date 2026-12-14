@@ -5,6 +5,17 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "therapistUid", "order": "ASCENDING" },
+        { "fieldPath": "eligible", "order": "ASCENDING" },
+        { "fieldPath": "hasForm", "order": "ASCENDING" },
+        { "fieldPath": "startsAtLocal", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "sessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "eligible", "order": "ASCENDING" },
+        { "fieldPath": "hasForm", "order": "ASCENDING" },
         { "fieldPath": "startsAtLocal", "order": "ASCENDING" }
       ]
     }

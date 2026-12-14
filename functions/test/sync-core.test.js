@@ -37,3 +37,20 @@ test("não atribui sessões a um nome sem perfil e recusa perfis ambíguos", () 
     { uid: "b", role: "therapist", active: true, therapistName: "Ana Pereira" }
   ]));
 });
+
+test("importa só sessões futuras não canceladas, mesmo quando o cancelamento não tem data", () => {
+  const base = ["S-3", "", "", "", "Pessoa de Teste", "Fisioterapia", "Sessão", "", "", 1, "", "Ana Pereira", "", "", 46370.770833333336, "Agendada"];
+  const cancelled = [...base];
+  cancelled[0] = "S-4";
+  cancelled[14] = "";
+  cancelled[15] = "Cancelada";
+  const old = [...base];
+  old[0] = "S-5";
+  old[14] = 46369.5;
+  const result = rowsToSessions([base, cancelled, old], [], "2026-12-14");
+  assert.equal(result.sessions.size, 1);
+  assert.equal(result.invalidRows, 0);
+  assert.equal([...result.sessions.values()][0].eligible, true);
+  assert.equal(result.assignments.size, 3);
+  assert.equal([...result.assignments.values()][1].therapistName, "Ana Pereira");
+});
