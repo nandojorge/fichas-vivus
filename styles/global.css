@@ -1,3 +1,26 @@
 input {
     outline: none;
 }
+
+input:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #3b8492;
+    outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+    /* React Native Web renders the original app's touch actions as divs. */
+    div.r-1i6wzkk {
+        min-height: 44px !important;
+        touch-action: manipulation;
+    }
+
+    div.r-1i6wzkk:not([style*="min-width:"]) {
+        min-width: 44px !important;
+    }
+
+    input,
+    textarea {
+        font-size: 16px !important;
+    }
+}
