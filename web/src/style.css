@@ -1,0 +1,68 @@
+:root {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  color: #173a42;
+  background: #f0f5f4;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: wait; opacity: .6; }
+
+.page { min-height: 100vh; }
+.brand {
+  align-items: center;
+  background: #174a57;
+  color: #fff;
+  display: flex;
+  gap: 12px;
+  min-height: 78px;
+  padding: 18px max(24px, calc((100vw - 1060px) / 2));
+}
+.brand-mark { border: 2px solid currentColor; border-radius: 50%; display: grid; font-size: 15px; font-weight: 800; height: 36px; place-items: center; width: 36px; }
+.brand-name { font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
+.signout-button { background: transparent; border: 1px solid #b9d1d2; border-radius: 8px; color: #fff; margin-left: auto; padding: 8px 14px; }
+.signout-button:hover { background: #245c68; }
+
+.panel { margin: 42px auto; max-width: 1060px; padding: 0 24px 70px; }
+.eyebrow { color: #3b8492; font-size: 12px; font-weight: 750; letter-spacing: .14em; margin: 0 0 8px; text-transform: uppercase; }
+.title { font-size: clamp(30px, 4vw, 46px); font-weight: 710; letter-spacing: -.04em; line-height: 1.08; margin: 0; }
+.description { color: #5b7379; font-size: 16px; line-height: 1.6; margin: 14px 0 28px; max-width: 580px; }
+.primary-button, .secondary-button { border-radius: 9px; font-weight: 650; padding: 12px 18px; }
+.primary-button { background: #174a57; border: 1px solid #174a57; color: #fff; }
+.primary-button:hover { background: #0c3945; }
+.secondary-button { background: #fff; border: 1px solid #b7cacc; color: #174a57; }
+.secondary-button:hover { background: #e9f1f0; }
+.notice { color: #9c3d3d; }
+.technical-id { color: #6a7c7f; font-size: 12px; overflow-wrap: anywhere; }
+.account-line { font-weight: 600; }
+
+.account-strip { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.account-email { color: #445e64; font-size: 14px; }
+.role-badge { background: #dcebea; border-radius: 999px; color: #285d64; font-size: 12px; font-weight: 700; padding: 6px 10px; }
+.sync-time { color: #647d82; font-size: 13px; margin: 0 0 22px; }
+.session-list { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.session-card { background: #fff; border: 1px solid #d5e2e1; border-radius: 14px; box-shadow: 0 5px 25px #123c4610; min-height: 175px; padding: 22px; }
+.session-top, .session-footer { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.session-date { color: #406b73; font-size: 14px; font-weight: 700; }
+.status { border-radius: 999px; font-size: 11px; font-weight: 750; padding: 5px 9px; text-transform: uppercase; }
+.status-agendada { background: #def1e7; color: #236043; }
+.status-cancelada, .status-removida { background: #f9e1e1; color: #9c3636; }
+.status-fechada, .status-caducada, .status-unknown { background: #ecedef; color: #5c626d; }
+.patient-name { font-size: 21px; letter-spacing: -.02em; margin: 23px 0 5px; }
+.session-description { color: #587179; font-size: 14px; margin: 0 0 19px; }
+.session-footer { border-top: 1px solid #e8eeee; color: #526d73; font-size: 13px; padding-top: 13px; }
+.unmapped { color: #a64e20; font-weight: 700; }
+.feedback { color: #5b7379; font-size: 14px; margin-top: 24px; }
+.more-button { margin-top: 24px; }
+[hidden] { display: none !important; }
+
+@media (max-width: 700px) {
+  .brand { min-height: 68px; padding: 14px 18px; }
+  .brand-name { font-size: 18px; }
+  .panel { margin-top: 30px; padding: 0 18px 48px; }
+  .session-list { grid-template-columns: 1fr; }
+  .session-card { min-height: auto; padding: 18px; }
+  .patient-name { margin-top: 18px; }
+}
