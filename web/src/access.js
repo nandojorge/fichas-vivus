@@ -198,17 +198,20 @@ function showError() {
 
 function showPortal(user, profile) {
   const isAdmin = profile.role === "admin";
-  const panel = shell("O seu espaço", isAdmin ? "Consulte a agenda de todas as fisioterapeutas." : "Consulte as sessões atribuídas à sua conta.");
+  const panel = shell("O seu espaço", "Aceda às marcações e experimente o novo espaço clínico com dados fictícios.");
   const account = node("div", "access-account-row");
   account.append(node("span", "access-account", user.email || profile.displayName || "Utilizador"), node("span", "access-role", isAdmin ? "Admin" : "Fisioterapeuta"));
   const links = node("div", "access-links");
   const agenda = node("a", "access-tile");
   agenda.href = `${BASE}agenda/`;
-  agenda.append(node("strong", "", "Agenda"), node("span", "", isAdmin ? "Todas as sessões" : "As minhas sessões"));
+  agenda.append(node("strong", "", "Agenda de marcações"), node("span", "", isAdmin ? "Todas as sessões" : "As minhas sessões"));
   const fichas = node("a", "access-tile");
-  fichas.href = BASE;
-  fichas.append(node("strong", "", "Fichas de teste"), node("span", "", "Protótipo isolado com dados fictícios"));
-  links.append(agenda, fichas);
+  fichas.href = `${BASE}clinica/`;
+  fichas.append(node("strong", "", "Novo espaço clínico"), node("span", "", "Avaliações e planos de sessão · dados fictícios"));
+  const legacy = node("a", "access-tile");
+  legacy.href = BASE;
+  legacy.append(node("strong", "", "Protótipo antigo"), node("span", "", "Exportação original com dados fictícios"));
+  links.append(fichas, agenda, legacy);
   panel.append(account, links, button("Sair", "access-button access-secondary access-logout", async () => {
     await signOut(auth);
     location.replace(LOGIN);

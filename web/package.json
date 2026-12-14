@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "npm run build:agenda && npm run build:access",
+    "build": "npm run build:agenda && npm run build:access && npm run build:clinical",
     "build:agenda": "vite build",
     "build:access": "vite build --config vite.access.config.js",
+    "build:clinical": "vite build --config vite.clinical.config.js && mv ../clinica/clinical.html ../clinica/index.html",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
