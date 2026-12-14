@@ -4,6 +4,64 @@ Esta é uma cópia independente da exportação estática de `nandojorge/fichas`
 (9 de abril de 2024), preparada para o endereço
 `https://nandojorge.github.io/fichas-vivus/`.
 
+## Nova agenda (em desenvolvimento)
+
+O código editável da nova agenda está em [`web/`](web/). A compilação gera
+`agenda/`, prevista para `https://nandojorge.github.io/fichas-vivus/agenda/`.
+O projeto Firebase novo é `fichas-vivus`, com Authentication (Google) e
+Firestore em Madrid. A raiz do site continua a ser a exportação antiga com
+dados fictícios; a agenda nova ainda não substitui as fichas clínicas.
+
+Fluxo previsto:
+
+1. A fisioterapeuta entra com Google.
+2. O seu perfil `users/{uid}` define se está ativa e se é `therapist` ou `admin`.
+3. O servidor lê a aba `sessoes` da VivusApp 26 de hora a hora e guarda apenas
+   marcações futuras em `sessions` no Firestore. A abertura da app consulta só
+   a primeira página de 50 sessões; não lê a Google Sheet.
+4. A fisioterapeuta vê apenas sessões com o seu UID. O admin vê todas,
+   incluindo as ainda sem correspondência de fisioterapeuta.
+5. Cancelamentos continuam visíveis com o respetivo estado. Sessões antigas ou
+   removidas da origem são apagadas do espelho na sincronização seguinte.
+
+As regras em [`firestore.rules`](firestore.rules) impõem estas permissões no
+servidor e negam todas as escritas do navegador. A associação entre nome na
+folha e UID é feita por `users/{uid}.therapistName` e falha quando há nomes
+duplicados. Nenhuma sessão real foi importada nesta fase.
+
+### Teste local
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Abra `http://127.0.0.1:5173/?demo=1&role=admin` para dados fictícios do admin
+ou `?demo=1&role=therapist` para a vista filtrada. O modo demonstrativo só
+existe no servidor de desenvolvimento, não na compilação publicada.
+
+```sh
+cd functions
+npm ci
+npm test
+npm run check
+# Requer Java 21 e o emulador Firebase disponível:
+npm run test:rules
+```
+
+### Ativação pendente
+
+Antes de importar dados reais, é preciso validar o login e as regras de
+segurança com contas de teste. Os testes locais das regras, com perfis
+fictícios, estão em [`functions/test/firestore.rules.test.js`](functions/test/firestore.rules.test.js).
+Depois, criar os perfis autorizados, associar cada
+fisioterapeuta ao nome exato da folha e configurar uma conta de serviço com
+acesso apenas de leitura à folha. A função agendada exige o plano Blaze no
+Firebase; o projeto permanece no plano Spark e não tem sincronização ativa.
+Não colocar chaves de serviço no repositório. O ID da folha é configurado
+apenas no ambiente da função (`functions/.env`, variável `SOURCE_SHEET_ID`).
+
 ## Dados de teste
 
 As três ligações à Sheety foram substituídas por um adaptador local em

@@ -1,4 +1,12 @@
 .DS_Store
 *.zip
 __pycache__/
+node_modules/
+web/dist/
+functions/.env
+functions/.env.*
+!functions/.env.example
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
 
