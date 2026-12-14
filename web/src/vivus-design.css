@@ -1,0 +1,25 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("./fonts/jakarta-normal.woff2") format("woff2");
+}
+
+:root {
+  --vivus-canvas: #fafbfc;
+  --vivus-surface: #fff;
+  --vivus-ink: #0f172a;
+  --vivus-muted: #64748b;
+  --vivus-meta: #94a3b8;
+  --vivus-border: #e2e8f0;
+  --vivus-primary: #0a382e;
+  --vivus-focus: #0d7a57;
+  --vivus-danger: #c24130;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  background: var(--vivus-canvas);
+  color: var(--vivus-ink);
+  color-scheme: light;
+}
