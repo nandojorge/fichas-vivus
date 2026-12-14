@@ -41,6 +41,40 @@ function element(tag, className, value) {
   if (value !== undefined) node.textContent = String(value);
   return node;
 }
+function activityIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "19");
+  svg.setAttribute("height", "19");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M22 12h-4l-3 9L9 3l-3 9H2");
+  svg.append(path);
+  return svg;
+}
+function navIcon(paths) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of paths) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
 
 function clear() {
   root.replaceChildren();
@@ -50,9 +84,11 @@ function shell(title, description) {
   clear();
   const page = element("main", "page");
   const brand = element("header", "brand");
-  brand.append(element("span", "brand-mark", "ft"), element("span", "brand-name", "Fichas Vivus"));
+  const mark = element("span", "brand-mark");
+  mark.append(activityIcon());
+  brand.append(mark, element("span", "brand-name", "VivusFisio"));
   const panel = element("section", "panel");
-  panel.append(element("p", "eyebrow", "Agenda clínica"), element("h1", "title", title), element("p", "description", description));
+  panel.append(element("h1", "title", title), element("p", "description", description));
   page.append(brand, panel);
   root.append(page);
   return { page, panel, brand };
@@ -110,14 +146,19 @@ function statusLabel(status) {
 function sessionCard(session) {
   const card = element("article", "session-card");
   const top = element("div", "session-top");
-  top.append(element("span", "session-date", dateLabel(session.startsAtLocal)));
-  top.append(element("span", `status status-${session.status ?? "unknown"}`, statusLabel(session.status)));
+  top.append(element("time", "session-date", dateLabel(session.startsAtLocal)));
   card.append(top, element("h2", "patient-name", session.patientName || "Pessoa sem nome"));
+  card.append(element("p", "session-code", session.code || "Sessão"));
   const details = [session.service || session.businessType || "Sessão"];
   if (session.sessionNumber) details.push(`Sessão ${session.sessionNumber}`);
   card.append(element("p", "session-description", details.join(" · ")));
+  const tags = element("div", "session-tags");
+  tags.append(element("span", `status status-${session.status ?? "unknown"}`, `Agenda: ${statusLabel(session.status)}`));
+  card.append(tags);
   const footer = element("div", "session-footer");
-  footer.append(element("span", "therapist-name", session.therapistName || "Sem fisioterapeuta"));
+  const assigned = element("div", "session-meta");
+  assigned.append(element("span", "", "Fisioterapeuta agendada"), element("strong", "", session.therapistName || "Sem fisioterapeuta"));
+  footer.append(assigned);
   if (profile?.role === "admin" && !session.therapistUid) {
     footer.append(element("span", "unmapped", "Acesso por atribuir"));
   }
@@ -128,9 +169,18 @@ function sessionCard(session) {
 function showAgenda() {
   const isAdmin = profile.role === "admin";
   const { panel, brand } = shell(
-    isAdmin ? "Todas as sessões" : "As minhas sessões",
+    "Agenda de Marcações",
     isAdmin ? "Marcações futuras de todas as fisioterapeutas." : "Marcações futuras associadas à sua conta."
   );
+  const nav = element("nav", "agenda-nav");
+  nav.setAttribute("aria-label", "Navegação principal");
+  const documents = element("a", "");
+  documents.href = demo ? `/clinical.html?demo=1&role=${isAdmin ? "admin" : "therapist"}` : "/fichas-vivus/clinica/";
+  documents.append(navIcon(["M9 2h6v4H9z", "M5 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1", "M8 11h8", "M8 16h8"]), element("span", "", "Documentos"));
+  const agenda = element("span", "is-active");
+  agenda.append(navIcon(["M8 2v4", "M16 2v4", "M3 9h18", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"]), element("span", "", "Agenda"));
+  nav.append(documents, agenda);
+  brand.append(nav);
   if (!demo) {
     const homeLink = element("a", "home-link", "Início");
     homeLink.href = "/fichas-vivus/inicio/";
@@ -143,9 +193,8 @@ function showAgenda() {
   }
 
   const account = element("div", "account-strip");
-  account.append(element("span", "account-email", currentUser.email ?? profile.displayName ?? "Utilizador"));
-  account.append(element("span", "role-badge", isAdmin ? "Admin" : "Fisioterapeuta"));
-  panel.append(account);
+  account.append(element("strong", "account-email", profile.displayName ?? currentUser.email ?? "Utilizador"), element("span", "account-dot", "·"), element("span", "role-badge", isAdmin ? "Admin" : "Fisioterapeuta"));
+  brand.after(account);
 
   const sync = element("p", "sync-time", "A verificar a última sincronização…");
   const list = element("div", "session-list");
