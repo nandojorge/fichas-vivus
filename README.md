@@ -15,9 +15,11 @@ dados fictícios.
 
 ## Novo espaço clínico
 
-O espaço clínico usa a apresentação mobile da referência AI Studio: cartões
-claros com contorno neutro, estados visíveis, pesquisa, navegação inferior no
-telemóvel e formulários de avaliação e plano de sessão. O admin pode criar uma
+O espaço clínico combina os ecrãs de referência do AI Studio com a identidade
+visual comum documentada em [`docs/REFERENCIA-VISUAL-VIVUS.md`](docs/REFERENCIA-VISUAL-VIVUS.md):
+Plus Jakarta Sans local, fundo claro, cartões de contorno neutro, ação principal
+verde escura e navegação mobile integrada no cabeçalho. Os formulários no mobile
+usam um único scroll, sem ações fixas sobre os campos. O admin pode criar uma
 marcação de exemplo, alterar o seu estado e atribuí-la a outra fisioterapeuta.
 O fluxo permite assumir uma ficha, guardar
 rascunho, fechar após validação, reabrir com motivo, marcar a visita como

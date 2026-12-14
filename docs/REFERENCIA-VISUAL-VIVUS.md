@@ -23,3 +23,5 @@ Esta referência orienta a apresentação da Fichas Vivus e das outras apps Vivu
 - Nas secções mais recentes do `DESIGN.md`, o mobile usa um único scroll vertical em páginas e painéis de ecrã inteiro. Respeitar essa orientação ao rever ecrãs existentes.
 
 Instruções explícitas do utilizador para uma app concreta têm prioridade sobre esta síntese. Antes de alterar a apresentação, conferir também o documento de origem e o ecrã de referência correspondente.
+
+Na Fichas Vivus, a aplicação usa `web/src/assets/logo-vivus.png` como símbolo de VivusFisio. O `favicon.svg` do CRM VJ representa essa aplicação e não deve ser copiado para a Fichas Vivus.

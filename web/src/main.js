@@ -11,6 +11,8 @@ import {
   where
 } from "firebase/firestore";
 import { auth, db } from "./firebase.js";
+import vivusMark from "./assets/logo-vivus.png";
+import "./vivus-design.css";
 import "./style.css";
 
 const root = document.querySelector("#app");
@@ -41,22 +43,6 @@ function element(tag, className, value) {
   if (value !== undefined) node.textContent = String(value);
   return node;
 }
-function activityIcon() {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "19");
-  svg.setAttribute("height", "19");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.8");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", "M22 12h-4l-3 9L9 3l-3 9H2");
-  svg.append(path);
-  return svg;
-}
 function navIcon(paths) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -85,7 +71,10 @@ function shell(title, description) {
   const page = element("main", "page");
   const brand = element("header", "brand");
   const mark = element("span", "brand-mark");
-  mark.append(activityIcon());
+  const markImage = element("img", "");
+  markImage.src = vivusMark;
+  markImage.alt = "";
+  mark.append(markImage);
   brand.append(mark, element("span", "brand-name", "VivusFisio"));
   const panel = element("section", "panel");
   panel.append(element("h1", "title", title), element("p", "description", description));

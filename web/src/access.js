@@ -9,6 +9,8 @@ import {
 } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "./firebase.js";
+import vivusMark from "./assets/logo-vivus.png";
+import "./vivus-design.css";
 import "./access.css";
 
 const BASE = "/fichas-vivus/";
@@ -89,7 +91,10 @@ function shell(title, description) {
   const layout = node("main", "access-layout");
   const header = node("header", "access-header");
   const mark = node("span", "access-mark");
-  mark.append(svgIcon([["M22 12h-4l-3 9L9 3l-3 9H2", null]]));
+  const markImage = node("img", "");
+  markImage.src = vivusMark;
+  markImage.alt = "";
+  mark.append(markImage);
   header.append(mark, node("span", "access-brand", "VivusFisio"), node("span", "access-tagline", "Fisioterapia Domiciliária"));
   const panel = node("section", "access-panel");
   panel.append(node("h1", "access-title", title), node("p", "access-description", description));
@@ -166,7 +171,7 @@ function showLogin() {
     }
   });
   google.append(googleIcon(), node("span", "", "Continuar com Google"));
-  const help = node("p", "access-help", "Acesso reservado a contas ativas e autorizadas pela coordenação. O link funciona com qualquer endereço de e-mail.");
+  const help = node("p", "access-help", "Acesso reservado a contas autorizadas. O link funciona com qualquer email.");
   panel.append(form, divider, google, help);
 }
 
