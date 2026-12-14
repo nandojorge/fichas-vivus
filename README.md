@@ -16,8 +16,10 @@ dados fictícios.
 ## Novo espaço clínico
 
 O espaço clínico usa a apresentação mobile da referência AI Studio: cartões
-claros, estados visíveis, pesquisa, navegação inferior no telemóvel e formulários
-de avaliação e plano de sessão. O fluxo permite assumir uma ficha, guardar
+claros com contorno neutro, estados visíveis, pesquisa, navegação inferior no
+telemóvel e formulários de avaliação e plano de sessão. O admin pode criar uma
+marcação de exemplo, alterar o seu estado e atribuí-la a outra fisioterapeuta.
+O fluxo permite assumir uma ficha, guardar
 rascunho, fechar após validação, reabrir com motivo, marcar a visita como
 terminada e arquivar. O histórico de ações é visível dentro de cada ficha.
 O admin vê também o exemplo atribuído a outra fisioterapeuta; uma fisioterapeuta
