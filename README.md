@@ -13,26 +13,28 @@ O projeto Firebase novo é `fichas-vivus`, com Authentication (Google) e
 Firestore em Madrid. A raiz do site continua a ser a exportação antiga com
 dados fictícios.
 
-## Novo espaço clínico
+## Agenda e fichas
 
-O espaço clínico combina os ecrãs de referência do AI Studio com a identidade
-visual comum documentada em [`docs/REFERENCIA-VISUAL-VIVUS.md`](docs/REFERENCIA-VISUAL-VIVUS.md):
-Plus Jakarta Sans local, fundo claro, cartões de contorno neutro, ação principal
-verde escura e navegação mobile integrada no cabeçalho. Os formulários no mobile
-usam um único scroll, sem ações fixas sobre os campos. O admin pode criar uma
-marcação de exemplo, alterar o seu estado e atribuí-la a outra fisioterapeuta.
-O fluxo permite assumir uma ficha, guardar
-rascunho, fechar após validação, reabrir com motivo, marcar a visita como
-terminada e arquivar. O histórico de ações é visível dentro de cada ficha.
-O admin vê também o exemplo atribuído a outra fisioterapeuta; uma fisioterapeuta
-vê apenas os seus exemplos. O acesso exige a mesma conta e perfil aprovados
-da agenda, lidos do Firestore padrão do projeto `fichas-vivus`.
+`/agenda/` e `/clinica/` usam o mesmo espaço de trabalho, com agenda e fichas
+em edição. A agenda lê `sessions` no Firestore, filtradas desde o dia de hoje,
+sem cancelamentos e sem ficha guardada. Carrega 50 de cada vez. A fisioterapeuta
+vê apenas as sessões associadas ao seu UID; o admin vê todas. Não há atribuição
+manual: `sessoes.fisioterapeuta` é a origem, associada a
+`users/{uid}.therapistName` em cada sincronização.
 
-**Nesta fase, os documentos e as marcações desta área são apenas fictícios e
-vivem na memória da página.** As edições desaparecem ao recarregar e não são
-gravadas no Firestore, no Google Sheets nem no `localStorage`. A agenda real
-em `/agenda/` continua separada e ainda não há ligação entre marcações e fichas.
-As regras atuais do Firestore continuam a negar escritas feitas pelo navegador.
+Ao abrir uma sessão, o formulário fica editável de imediato, ainda sem criar
+um documento. Voltar sem alterações mantém a sessão na agenda. Sair com
+alterações por guardar pede confirmação. Guardar cria `clinical_forms/{sessionId}`
+e marca `sessions/{sessionId}.hasForm=true` na mesma escrita atómica. A ficha
+passa a «Em edição» e sai da agenda. Gravações seguintes atualizam apenas o
+conteúdo e a data de edição. A atribuição é atualizada pelo servidor se mudar
+na folha de origem. O navegador não pode criar marcações nem alterar a
+fisioterapeuta.
+
+O visual segue [`docs/REFERENCIA-VISUAL-VIVUS.md`](docs/REFERENCIA-VISUAL-VIVUS.md):
+cartões neutros, Plus Jakarta Sans, ação verde escura e formulário com um campo
+por linha no mobile. O modo `?demo=1` funciona só no servidor de desenvolvimento
+com dados fictícios em memória; a versão publicada não inclui esses dados.
 
 ## Login único
 
@@ -60,18 +62,19 @@ Fluxo previsto:
 
 1. A fisioterapeuta entra com Google ou um link enviado para o seu email.
 2. O seu perfil `users/{uid}` define se está ativa e se é `therapist` ou `admin`.
-3. O servidor lê a aba `sessoes` da VivusApp 26 de hora a hora e guarda apenas
-   marcações futuras em `sessions` no Firestore. A abertura da app consulta só
-   a primeira página de 50 sessões; não lê a Google Sheet.
+3. O servidor lê a aba `sessoes` de `VivusApp_Appgyver` de hora a hora e guarda
+   marcações de hoje em diante, exceto canceladas, em `sessions` no Firestore.
+   A abertura da app consulta só a primeira página de 50; não lê a Google Sheet.
 4. A fisioterapeuta vê apenas sessões com o seu UID. O admin vê todas,
    incluindo as ainda sem correspondência de fisioterapeuta.
-5. Cancelamentos continuam visíveis com o respetivo estado. Sessões antigas ou
-   removidas da origem são apagadas do espelho na sincronização seguinte.
+5. Sessões canceladas, antigas ou removidas saem da agenda. Quando já existe
+   ficha, o vínculo da sessão fica guardado para manter o acesso clínico.
 
 As regras em [`firestore.rules`](firestore.rules) impõem estas permissões no
-servidor e negam todas as escritas do navegador. A associação entre nome na
-folha e UID é feita por `users/{uid}.therapistName` e falha quando há nomes
-duplicados. Nenhuma sessão real foi importada nesta fase.
+servidor e permitem apenas a gravação atómica de uma ficha pela fisioterapeuta
+da sessão ou pelo admin. A associação entre nome na folha e UID é feita por
+`users/{uid}.therapistName` e falha quando há nomes duplicados. Nenhuma sessão
+real foi importada nesta fase.
 
 ### Teste local
 
@@ -103,12 +106,15 @@ npm run test:rules
 Antes de importar dados reais, é preciso validar o login e as regras de
 segurança com contas de teste. Os testes locais das regras, com perfis
 fictícios, estão em [`functions/test/firestore.rules.test.js`](functions/test/firestore.rules.test.js).
-Depois, criar os perfis autorizados, associar cada
-fisioterapeuta ao nome exato da folha e configurar uma conta de serviço com
-acesso apenas de leitura à folha. A função agendada exige o plano Blaze no
-Firebase; o projeto permanece no plano Spark e não tem sincronização ativa.
-Não colocar chaves de serviço no repositório. O ID da folha é configurado
-apenas no ambiente da função (`functions/.env`, variável `SOURCE_SHEET_ID`).
+Depois, criar os perfis autorizados, associar cada fisioterapeuta ao nome exato
+da folha e configurar `fichas-sync@fichas-vivus.iam.gserviceaccount.com` com
+`roles/datastore.user` no projeto e acesso de leitura à folha de origem. A
+função agendada exige o plano Blaze no Firebase; o projeto permanece no plano
+Spark e não tem sincronização ativa. Existe também `syncSessionsNow`, chamada
+apenas pelo admin, para a primeira importação e atualizações imediatas.
+Não colocar chaves de serviço no repositório. O ID da folha fica apenas no
+ambiente local da função (`functions/.env.fichas-vivus`, variável
+`SOURCE_SHEET_ID`).
 
 ## Dados de teste
 

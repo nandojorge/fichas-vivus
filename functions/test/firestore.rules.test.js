@@ -14,7 +14,10 @@ import {
   getDocs,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
+  updateDoc,
+  writeBatch,
   where
 } from "firebase/firestore";
 
@@ -33,9 +36,9 @@ test("regras de acesso à agenda", async (t) => {
         setDoc(doc(db, "users/ana"), { role: "therapist", active: true }),
         setDoc(doc(db, "users/sonia"), { role: "therapist", active: true }),
         setDoc(doc(db, "users/inativa"), { role: "therapist", active: false }),
-        setDoc(doc(db, "sessions/s1"), { therapistUid: "ana", startsAtLocal: "2027-01-15T10:00", patientName: "Pessoa A" }),
-        setDoc(doc(db, "sessions/s2"), { therapistUid: "sonia", startsAtLocal: "2027-01-15T11:00", patientName: "Pessoa B" }),
-        setDoc(doc(db, "sessions/s3"), { therapistUid: null, startsAtLocal: "2027-01-16T09:00", patientName: "Pessoa C" }),
+        setDoc(doc(db, "sessions/s1"), { code: "S1", therapistUid: "ana", therapistName: "Ana", startsAtLocal: "2027-01-15T10:00", patientName: "Pessoa A", service: "Avaliação", kind: "avaliacao", eligible: true, hasForm: false }),
+        setDoc(doc(db, "sessions/s2"), { code: "S2", therapistUid: "sonia", therapistName: "Sonia", startsAtLocal: "2027-01-15T11:00", patientName: "Pessoa B", service: "Sessão", kind: "sessao", eligible: true, hasForm: false }),
+        setDoc(doc(db, "sessions/s3"), { code: "S3", therapistUid: null, therapistName: "", startsAtLocal: "2027-01-16T09:00", patientName: "Pessoa C", service: "Sessão", kind: "sessao", eligible: true, hasForm: false }),
         setDoc(doc(db, "sync_state/current"), { status: "ok" })
       ]);
     });
@@ -50,6 +53,7 @@ test("regras de acesso à agenda", async (t) => {
     await t.test("o admin lê todas as sessões", async () => {
       const list = await assertSucceeds(getDocs(query(
         collection(admin, "sessions"),
+        where("eligible", "==", true), where("hasForm", "==", false),
         where("startsAtLocal", ">=", "2027-01-15T00:00"),
         orderBy("startsAtLocal", "asc")
       )));
@@ -61,6 +65,7 @@ test("regras de acesso à agenda", async (t) => {
       const list = await assertSucceeds(getDocs(query(
         collection(ana, "sessions"),
         where("therapistUid", "==", "ana"),
+        where("eligible", "==", true), where("hasForm", "==", false),
         where("startsAtLocal", ">=", "2027-01-15T00:00"),
         orderBy("startsAtLocal", "asc")
       )));
@@ -87,6 +92,45 @@ test("regras de acesso à agenda", async (t) => {
       await assertFails(setDoc(doc(admin, "sessions/s4"), { therapistUid: "admin" }));
       await assertFails(deleteDoc(doc(admin, "sessions/s1")));
       await assertFails(setDoc(doc(ana, "sessions/s1"), { therapistUid: "ana" }));
+    });
+
+    await t.test("a ficha nasce apenas com a sessão da fisioterapeuta numa escrita atómica", async () => {
+      const bad = writeBatch(ana);
+      bad.set(doc(ana, "clinical_forms/s2"), {
+        sessionId: "s2", sessionCode: "S2", therapistUid: "ana", therapistName: "Sonia",
+        patientName: "Pessoa B", service: "Sessão", startsAtLocal: "2027-01-15T11:00",
+        type: "sessao", status: "em_edicao", content: {},
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      });
+      bad.update(doc(ana, "sessions/s2"), { hasForm: true });
+      await assertFails(bad.commit());
+
+      const batch = writeBatch(ana);
+      batch.set(doc(ana, "clinical_forms/s1"), {
+        sessionId: "s1", sessionCode: "S1", therapistUid: "ana", therapistName: "Ana",
+        patientName: "Pessoa A", service: "Avaliação", startsAtLocal: "2027-01-15T10:00",
+        type: "avaliacao", status: "em_edicao", content: { symptoms: "Teste" },
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      });
+      batch.update(doc(ana, "sessions/s1"), { hasForm: true });
+      await assertSucceeds(batch.commit());
+      assert.equal((await assertSucceeds(getDoc(doc(ana, "sessions/s1")))).data().hasForm, true);
+      await assertFails(getDoc(doc(sonia, "clinical_forms/s1")));
+      await assertFails(updateDoc(doc(sonia, "clinical_forms/s1"), { content: { symptoms: "Inválido" }, updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(doc(ana, "clinical_forms/s1"), { content: { symptoms: "Corrigido" }, updatedAt: serverTimestamp() }));
+      await assertFails(updateDoc(doc(ana, "clinical_forms/s1"), { therapistUid: "sonia", updatedAt: serverTimestamp() }));
+    });
+
+    await t.test("uma mudança na origem transfere a visibilidade da ficha", async () => {
+      await env.withSecurityRulesDisabled(async (context) => {
+        const db = context.firestore();
+        await updateDoc(doc(db, "sessions/s1"), { therapistUid: "sonia", therapistName: "Sonia", eligible: false });
+        await updateDoc(doc(db, "clinical_forms/s1"), { therapistUid: "sonia", therapistName: "Sonia" });
+      });
+      await assertFails(getDoc(doc(ana, "clinical_forms/s1")));
+      await assertSucceeds(getDoc(doc(sonia, "clinical_forms/s1")));
+      await assertFails(updateDoc(doc(ana, "clinical_forms/s1"), { content: {}, updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(doc(sonia, "clinical_forms/s1"), { content: { symptoms: "Nova fisioterapeuta" }, updatedAt: serverTimestamp() }));
     });
   } finally {
     await env.cleanup();

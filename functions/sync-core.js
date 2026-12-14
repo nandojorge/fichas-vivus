@@ -45,6 +45,10 @@ export function sessionStatus(sourceStatus, closedFlag) {
   return "desconhecida";
 }
 
+export function sessionKind(businessType, service) {
+  return therapistKey(`${businessType ?? ""} ${service ?? ""}`).includes("avalia") ? "avaliacao" : "sessao";
+}
+
 export function buildTherapistMap(profiles) {
   const result = new Map();
   for (const profile of profiles) {
@@ -64,21 +68,28 @@ export function sessionDocumentId(code) {
 export function rowsToSessions(rows, profiles, today = todayInLisbon()) {
   const people = buildTherapistMap(profiles);
   const sessions = new Map();
+  const assignments = new Map();
   const unmapped = new Set();
   let invalidRows = 0;
 
   for (const row of rows) {
     const code = String(row[0] ?? "").trim();
+    if (!code) continue;
+    const id = sessionDocumentId(code);
+    const therapistName = String(row[11] ?? "").trim().replace(/\u00a0/g, " ");
+    const therapistUid = people.get(therapistKey(therapistName)) ?? null;
+    assignments.set(id, { therapistName, therapistUid });
+    const status = sessionStatus(row[15], row[10]);
+    // Cancelled rows in VivusApp often have no date. They are valid removals,
+    // not malformed appointments, and must never enter the agenda.
+    if (status === "cancelada") continue;
     const startsAtLocal = sheetDateTime(row[14]);
     if (!code || !startsAtLocal) {
       invalidRows++;
       continue;
     }
     if (startsAtLocal.slice(0, 10) < today) continue;
-    const id = sessionDocumentId(code);
     if (sessions.has(id)) throw new Error(`Código de sessão duplicado: ${code}`);
-    const therapistName = String(row[11] ?? "").trim().replace(/\u00a0/g, " ");
-    const therapistUid = people.get(therapistKey(therapistName)) ?? null;
     if (!therapistUid) unmapped.add(therapistName || "(sem fisioterapeuta)");
     sessions.set(id, {
       code,
@@ -87,12 +98,14 @@ export function rowsToSessions(rows, profiles, today = todayInLisbon()) {
       patientName: String(row[4] ?? "").trim(),
       service: String(row[5] ?? "").trim(),
       businessType: String(row[6] ?? "").trim(),
+      kind: sessionKind(row[6], row[5]),
       sessionNumber: Number(row[9]) || null,
       therapistName,
       therapistUid,
       startsAtLocal,
-      status: sessionStatus(row[15], row[10])
+      status,
+      eligible: true
     });
   }
-  return { sessions, unmapped: [...unmapped].sort(), invalidRows };
+  return { sessions, assignments, unmapped: [...unmapped].sort(), invalidRows };
 }
