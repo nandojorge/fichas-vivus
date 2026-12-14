@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "npm run build:agenda && npm run build:access",
+    "build:agenda": "vite build",
+    "build:access": "vite build --config vite.access.config.js",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

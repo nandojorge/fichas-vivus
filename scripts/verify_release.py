@@ -22,6 +22,8 @@ for path in html_files:
     mock = text.find('src="mock-api.js"')
     runtime = text.find('src="nodered.min.js"')
     assert 0 <= mock < runtime, f"Mock adapter missing or late in {path.name}"
+    assert 'href="access/access.css"' in text, f"Access styles missing in {path.name}"
+    assert 'src="access/access.js"' in text, f"Access guard missing in {path.name}"
     for uri in re.findall(r'(?:src|href)="([^"]+)"', text):
         if uri.startswith(("http:", "https:", "//", "/", "#", "data:")):
             continue

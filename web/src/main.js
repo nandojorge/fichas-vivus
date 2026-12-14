@@ -132,9 +132,14 @@ function showAgenda() {
     isAdmin ? "Marcações futuras de todas as fisioterapeutas." : "Marcações futuras associadas à sua conta."
   );
   if (!demo) {
+    const homeLink = element("a", "home-link", "Início");
+    homeLink.href = "/fichas-vivus/inicio/";
     const signOutButton = element("button", "signout-button", "Sair");
-    signOutButton.addEventListener("click", () => signOut(auth));
-    brand.append(signOutButton);
+    signOutButton.addEventListener("click", async () => {
+      await signOut(auth);
+      location.replace("/fichas-vivus/entrar/");
+    });
+    brand.append(homeLink, signOutButton);
   }
 
   const account = element("div", "account-strip");
@@ -227,13 +232,20 @@ if (demo) {
     currentUser = user;
     if (!user) {
       profile = null;
-      showLogin();
+      if (import.meta.env.DEV) showLogin();
+      else {
+        sessionStorage.setItem("fichas-vivus-return", location.pathname + location.search + location.hash);
+        location.replace("/fichas-vivus/entrar/");
+      }
       return;
     }
     try {
       const snapshot = await getDoc(doc(db, "users", user.uid));
       profile = snapshot.exists() ? snapshot.data() : null;
-      if (!profile?.active || !["admin", "therapist"].includes(profile.role)) showPending();
+      if (!profile?.active || !["admin", "therapist"].includes(profile.role)) {
+        if (import.meta.env.DEV) showPending();
+        else location.replace("/fichas-vivus/entrar/");
+      }
       else showAgenda();
     } catch {
       showMessage("Não foi possível validar o acesso", "A autorização não pôde ser consultada. Volte a carregar a página.");

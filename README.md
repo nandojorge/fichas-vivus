@@ -12,9 +12,31 @@ O projeto Firebase novo é `fichas-vivus`, com Authentication (Google) e
 Firestore em Madrid. A raiz do site continua a ser a exportação antiga com
 dados fictícios; a agenda nova ainda não substitui as fichas clínicas.
 
+## Login único
+
+[`/entrar/`](https://nandojorge.github.io/fichas-vivus/entrar/) é a página de
+entrada para admin e fisioterapeutas. Aceita Google ou um link enviado para
+qualquer endereço de email. [`/inicio/`](https://nandojorge.github.io/fichas-vivus/inicio/)
+mostra os acessos à agenda e ao protótipo das fichas. Entrar com Google ou
+receber um link não concede acesso: apenas um perfil `users/{uid}` com
+`active: true` e `role: admin` ou `therapist` permite continuar. As contas
+sem esse perfil ficam na página «Acesso por ativar», com o UID necessário
+para a associação pelo administrador.
+
+O pacote estático das fichas pede login em todas as rotas exportadas. Este
+bloqueio no navegador serve apenas para a demonstração com dados fictícios:
+os ficheiros estáticos de GitHub Pages continuam públicos. Dados clínicos
+reais só devem entrar na app editável, através de Firebase e regras de acesso
+validadas no servidor. A exportação antiga guarda alterações de teste no
+`localStorage`, partilhado por contas no mesmo navegador.
+
+Para a entrada por email funcionar no projeto Firebase, é necessário ativar
+**Email/Password** e **Email link (passwordless sign-in)** em Authentication.
+O domínio `nandojorge.github.io` já está autorizado para Authentication.
+
 Fluxo previsto:
 
-1. A fisioterapeuta entra com Google.
+1. A fisioterapeuta entra com Google ou um link enviado para o seu email.
 2. O seu perfil `users/{uid}` define se está ativa e se é `therapist` ou `admin`.
 3. O servidor lê a aba `sessoes` da VivusApp 26 de hora a hora e guarda apenas
    marcações futuras em `sessions` no Firestore. A abertura da app consulta só
@@ -35,6 +57,7 @@ duplicados. Nenhuma sessão real foi importada nesta fase.
 cd web
 npm ci
 npm run dev
+npm run build # gera agenda/ e access/
 ```
 
 Abra `http://127.0.0.1:5173/?demo=1&role=admin` para dados fictícios do admin
